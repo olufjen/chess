@@ -439,7 +439,7 @@ public class AChessAgent extends KBAgent {
 		chessPlancheck = game.getChessPlancheck();
 		boolean aplan = chessPlancheck.checkPlan();
 		noofMoves = game.getMovements().size();
-		GroundGameAction newAction = null;
+		GroundGameAction newAction = null; // The Ground Game Action from plan
 		ApieceMove lastMove = null;
 		List<ApieceMove> moves = game.getMovements();
 		if (!moves.isEmpty()) {
@@ -448,7 +448,7 @@ public class AChessAgent extends KBAgent {
 		}
 
 		if (aplan) {
-			newAction = chessPlancheck.selectMove(lastMove,noofMoves);
+			newAction = chessPlancheck.selectMove(lastMove,noofMoves);// The Ground Game Action from plan
 			aplan = newAction != null;
 			if (!aplan)
 				writer.println("!!No plan created !!!"); // Needs to empty the plan
@@ -682,8 +682,8 @@ public class AChessAgent extends KBAgent {
 		/*
 		 * Returns a problem containing an initial and goal state, and a set of Action Schemas.
 		 */
-		if (!aplan)// IF there is no plan - solve the problem
-			problem = solver.planProblem((ArrayList<ChessActionImpl>) actions);
+//		if (!aplan)// IF there is no plan - solve the problem removed 20.11.26
+		problem = solver.planProblem((ArrayList<ChessActionImpl>) actions);
 //		currentPlan = solver.getCurrentPlan();
 		
 /*
@@ -694,7 +694,7 @@ public class AChessAgent extends KBAgent {
 		
 		
 		List<AgamePiece>  pieces = myPlayer.getMygamePieces();
-		if (problem != null && !aplan) { // IF there is no plan - solve the problem
+		if (problem != null) { // IF there is no plan - solve the problem  && !aplan removed
 			List<ActionSchema> actionSchemas = problem.getAllActionSchemas();
 //			chessSearch = new ChessSearchAlgorithm(fw,writer);
 //			List<List<ActionSchema>> solution = solver.solveProblem(localAction);
@@ -708,7 +708,8 @@ public class AChessAgent extends KBAgent {
  */
 			ActionSchema actionSchema = actionSchemas.get(0);
 			List<Constant>solConstants = actionSchema.getConstants();
-			chessPlancheck.setCurrentPlan(solver.getCurrentPlan());
+			if (!aplan)
+				chessPlancheck.setCurrentPlan(solver.getCurrentPlan());
 			AgamePiece gpiece = null;
 			writer.println("Valgt Action schema "+actionSchema.getName());
 			/*
@@ -719,7 +720,9 @@ public class AChessAgent extends KBAgent {
 			 * c.getMyPiece().getOntlogyName().contains(symName)).findAny().orElse(null); if
 			 * (gpiece != null) { aName = symName; break; } }
 			 */
+			GroundGameAction currentaction = (GroundGameAction) chessPlancheck.getCurrentPlan().getAction(0); //OBS valuePoint = 0 !!!???
 			naction = chooseAction(actionSchema);
+			naction.setValuePoints(currentaction.getValuePoints());
 //			folKb.createsinglefacts(DEVELOPED, aName);  Removed 8.03.26 - see movestatistics
 			/*
 			 * String nactionName = actionSchema.getName(); String chessName = null; int
@@ -739,11 +742,15 @@ public class AChessAgent extends KBAgent {
 			 * c.getPositionName().contains(posname)).findAny().orElse(null); } if (altPos
 			 * != null) { naction.setPreferredPosition(altPos); }
 			 */
-		}else if (aplan && newAction != null) {
-			naction = chooseAction(planactionSchema);
+		}
+		if (aplan && newAction != null) { // The move from a plan - GroundGameAction
+			int actionValue = newAction.getValuePoints();
+			if(naction.getValuePoints() < actionValue) {
+				naction = chooseAction(planactionSchema);
+//				naction.setValuePoints(naction.getValuePoints());
+			}
 			currentPlan = null;
 			chessPlancheck.setCurrentPlan(currentPlan);
-			
 		}
 
 		for (ChessActionImpl action:actions) {

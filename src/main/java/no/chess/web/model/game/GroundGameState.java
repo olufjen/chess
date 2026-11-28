@@ -135,9 +135,11 @@ public class GroundGameState extends GameState {
 	    this.parentopponentAction = actionSchema;
 	    myActions = new ArrayList<GroundGameAction>(); // Moved from GameState
 	    actions = new ArrayList<GameAction>();
-	    opponentGameActions = new ArrayList<GroundGameAction>();    
-	    relevantActions = new ArrayList<GroundGameAction>();
-	    relevantMapActions = new HashMap<String,GroundGameAction>();
+	    opponentGameActions = new ArrayList<GroundGameAction>();   
+	    relevantActions = this.thePerceptor.getRelevantActions();
+	    relevantMapActions = this.thePerceptor.getRelevantMapActions();
+//	    relevantActions = new ArrayList<GroundGameAction>();
+//	    relevantMapActions = new HashMap<String,GroundGameAction>();
 		this.player = player;
 		this.opponent = opponent;
 		this.moveNr = moveNr;
@@ -164,12 +166,14 @@ public class GroundGameState extends GameState {
 		goalState = true;
 		produceActions();
 	    actions.addAll(relevantActions);
+		for (int i=0;i<KnowledgeBuilder.getTactics().size();i++ ) {
+			String key = KnowledgeBuilder.getTactics().get(i);
+			registerFunctions(key);
+		}
 		actionSelector = new ActionSelector(functionRegistrar,relevantActions,this);
 		actionSelector.setTestKB(knowledgeBase);
-		actionSelector.setFirstAction(this.thePerceptor.getFirstAction());
-		for (int i=0;i<KnowledgeBuilder.getTactics().size();i++ ) {
-			String key = KnowledgeBuilder.getTactics().get(i); registerFunctions(key);
-		}
+//		actionSelector.setFirstAction(this.thePerceptor.getFirstAction());
+
 //		evaluateScore(); // Produces a possible action for this state
 		evaluateGamescore();
 //		setStatestatistics(); // Produces statistics for this state MUST set this.action based on statistics
@@ -223,8 +227,10 @@ public class GroundGameState extends GameState {
 	    myActions = new ArrayList<GroundGameAction>();
 	    actions = new ArrayList<GameAction>();
 	    opponentGameActions = new ArrayList<GroundGameAction>();
-	    relevantActions = new ArrayList<GroundGameAction>();
-	    relevantMapActions = new HashMap<String,GroundGameAction>();
+	    relevantActions = this.thePerceptor.getRelevantActions();
+	    relevantMapActions = this.thePerceptor.getRelevantMapActions();
+//	    relevantActions = new ArrayList<GroundGameAction>();
+//	    relevantMapActions = new HashMap<String,GroundGameAction>();
 	    String main = "Player move";
 	    if (chosenAction != null) {
 	    	main = chosenAction;
@@ -327,6 +333,9 @@ public class GroundGameState extends GameState {
 		writer.println("Registered Move Executor with key "+key+ " number of actions "+noOfa);
 	}
 	/**
+	 * gettheRelavantActions
+	 * This method returns only relevant actions that has been given a valuepoint
+	 * (See selectecBerstAction Actionselector) 
 	 * @return
 	 */
 	public List<GameAction> gettheRelavantActions(){
@@ -648,12 +657,18 @@ public class GroundGameState extends GameState {
 	 */
 	public void evaluateGamescore() {
 		GroundGameAction lastAction = thePerceptor.getDeterminedAction();
+//		relevantMapActions = thePerceptor.getRelevantMapActions();
+		GroundGameAction plannedAction = actionSelector.getFirstAction(); // Set when a plan is created (see testEnd)
+		relevantMapActions.clear();
+		relevantActions.clear();
 		if (lastAction != null && actionSelector != null) {
 			actionSelector.setDeterminedAction(lastAction); // From the last possible opponent move
+	
 		}
 		if (actionSelector != null) { // Action Selector is always created when the GroundGameState is created
 			//							actionSelector.registerFunctions(); Functions are registered when action selector is created
 			//			if (determinedAction == null)
+			actionSelector.setFirstAction(plannedAction);
 			determinedAction = actionSelector.selectBestAction(); // From the next possible opponent move
 			if(!actionSelector.getThreatenedPieces().isEmpty()) {
 				threatened = true; //Pieces are under threat
@@ -669,7 +684,7 @@ public class GroundGameState extends GameState {
 			relevantActions.add(myAction);
 			String name = myAction.getActionSchema().getName();
 			relevantMapActions.put(name, myAction);
-			thePerceptor.setRelevantMapActions(relevantMapActions);
+//			thePerceptor.setRelevantMapActions(relevantMapActions);
 		}
 		if (myAction == null) {	// The actionSelector har failed to find an action
 			myAction = relevantMapActions.get("WhitePawn1_a4"); // This is replaced by choice from action Selector or no action - then we create a plan
@@ -686,6 +701,7 @@ public class GroundGameState extends GameState {
 	 * It is called when a new state is created when a new game starts or as a result of an opponent move
 	 */
 	public void evaluateScore() {
+//		relevantMapActions = thePerceptor.getRelevantMapActions();
 		int mypieces = player.getMygamePieces().size();
 		int opppieces = opponent.getMygamePieces().size();
 		int mydiff = mypieces - noofplayerinactive;
@@ -749,7 +765,7 @@ public class GroundGameState extends GameState {
 				if (actionSelector != null) { // Action Selector is always created when the GroundGameState is created
 //					actionSelector.registerFunctions(); Functions are registered when action selector is created
 					if (firstAction == null)
-						firstAction = actionSelector.selectBestAction();
+						firstAction = actionSelector.selectBestAction(); // firstAction is set when Player has found a respons to an opponent move, and the move has no context
 //					actionSelector.setDeterminedAction(determinedAction);
 					myAction = firstAction;
 					thePerceptor.setFirstAction(firstAction);
@@ -802,8 +818,6 @@ public class GroundGameState extends GameState {
 		testKB = knowledgeBase.cloneOrCopy();
 //		testKB.setRuleBuilder(knowledgeBase.getRuleBuilder());
 		applyEffects(testKB, localAction);
-		int x = 1;
-		x++;
 //		testKB.writeKnowledgebase();
 //		writer.flush();
 		if ((openingFound || contextFound) && action != null) { // We have a definite action in a context
@@ -848,8 +862,14 @@ public class GroundGameState extends GameState {
 				return true;
 			}
 		}
-		if (localAction != null) { // In this case The game state is created for the first time and there are no context !!!
-			nextAction = localAction;
+		if (localAction != null) { // In this case The game state is created as a respons to opponent move and there are no context !!!
+			nextAction = localAction; // Here we must empty relevant actions and add this action to the list !!!!
+			relevantMapActions.clear();
+			relevantActions.clear();
+			relevantActions.add(localAction);
+			String name = myAction.getActionSchema().getName();
+			relevantMapActions.put(name, myAction);
+			thePerceptor.setFirstAction(localAction);
 			this.action = nextAction;
 			return false; // true skaper ingen plan - 
 		}
@@ -865,6 +885,8 @@ public class GroundGameState extends GameState {
 	 */
 	private void buildPlan() {
 		functionRegistrar.getContext().clear();
+		relevantMapActions.clear();
+		relevantActions.clear();
 		if (actionSelector != null) {
 			actionSelector.setTestKB(testKB);
 			actionSelector.registernewFunctions(); // Use action selector with the new kb after applying effects of opponent action
@@ -873,6 +895,10 @@ public class GroundGameState extends GameState {
 			actionSelector.setDeterminedAction(determinedAction);
 //			plannedAction = actionSelector.selectBestAction(); // The next planned action in a plan Held in superclass
 			plannedAction = determinedAction;
+			relevantActions.add(myAction);
+			String name = myAction.getActionSchema().getName();
+			relevantMapActions.put(name, myAction);
+			
 		}
 		if (plannedAction == null)
 			plannedAction = relevantMapActions.get("WhitePawn1_a4"); // Need a method to choose correct move

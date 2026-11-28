@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import aima.core.logic.planning.ActionSchema;
 import aima.core.logic.propositional.parsing.ast.Sentence;
 import no.chess.web.model.Position;
 import no.games.chess.ChessAction;
@@ -57,6 +58,7 @@ public class ChessActionImpl implements ChessAction<HashMap<String, Position>,Li
 	// This is for propositional logic and not used olj 13.2.23
 	private boolean blocked = false;
 	private Integer actionValue = null; // The action value for this action created from the chess agent and its knowledge bases
+	private int valuePoints = 0; // The value of this move as suggested by actionselector - added 20.11.26
 	private List<Position> attackedPositions = null; // These positions are set from the action processor
 	private List<Position> notAttackedPos = null;
 	private List<Position> notProtected = null;
@@ -65,6 +67,7 @@ public class ChessActionImpl implements ChessAction<HashMap<String, Position>,Li
 	private List<Position> otherattackedPositions = null;
 	private List<Position> otherprotectedPositions  = null;
 	private String actionName;
+	private ActionSchema actionSchema; // The action schema for this action
 	private Double evaluationValue = null; // An evaluation value for the action. It is produced by the ActionProcessor
 	private boolean moveFlag = false; // True when a move is possible
 	
@@ -94,6 +97,26 @@ public class ChessActionImpl implements ChessAction<HashMap<String, Position>,Li
 //		preferredPosition = player.calculatePreferredPosition(chessPiece,this);      
 		player.getHeldPositions().add(pr.getHeldPosition()); // This is the position held by the piece under consideration
 		actionName = this.chessPiece.getMyPiece().getOntlogyName();
+	}
+
+
+	public ActionSchema getActionSchema() {
+		return actionSchema;
+	}
+
+
+	public void setActionSchema(ActionSchema actionSchema) {
+		this.actionSchema = actionSchema;
+	}
+
+
+	public int getValuePoints() {
+		return valuePoints;
+	}
+
+
+	public void setValuePoints(int valuePoints) {
+		this.valuePoints = valuePoints;
 	}
 
 

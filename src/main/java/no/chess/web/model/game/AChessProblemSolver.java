@@ -1244,6 +1244,7 @@ public ChessProblem planProblem(ArrayList<ChessActionImpl> actions) {
 						initStates.put(piecepos, anotherinitialState);//The same initial state with a different key
 						goalStates.put(piecepos, anothergoalstate);
 						ActionSchema anotherActionschema = makeActionSchemas(pieceName, piecepos, posName, aposName);
+						action.setActionSchema(anotherActionschema);
 //Parameters: Ontology name of piece, Ontology name of piece+ name of available position,name of occupied position,name of available position
 						if (anotherActionschema!= null) {
 							String anotherName = anotherActionschema.getName();
@@ -1283,6 +1284,7 @@ public ChessProblem planProblem(ArrayList<ChessActionImpl> actions) {
 								goalStates.put(piecepos, anothergoalstate);
 								writer.println("=== Creating initial and goal state for a pawn attacks ==== "+piecepos);
 								ActionSchema anotherActionschema = makeActionSchemas(pieceName, piecepos, posName, aposName);
+								action.setActionSchema(anotherActionschema);
 								if (anotherActionschema!= null) {
 									schemas.add(anotherActionschema);
 //									if (black) {

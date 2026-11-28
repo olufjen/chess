@@ -40,7 +40,7 @@ public class ActionSelector {
     private GroundGameState gameState;
 	private GroundGameAction determinedAction = null; // This action is set when a planning procedure takes place from result(s.a) and GroundGameAction.performAction. (The testEnd procedure)
 	private GroundGameAction chosenAction = null;	// This action is current selected action for this run of the action selector
-	private GroundGameAction firstAction = null; // This Action is set when the planning procedure is to take place
+	private GroundGameAction firstAction = null; // This Action is set when the planning procedure is to take place: firstAction is set when Player has found a respons to an opponent move, and the move has no context
 	private String outputFileName =  "actionselection";
 	private PrintWriter writer =  null;
 	private FileWriter fw =  null;
@@ -184,8 +184,13 @@ public class ActionSelector {
         String defender = KnowledgeBuilder.getDefendthreatenedpiece(); // Finnes
         GroundGameAction selectedAction = null;
         int maxScore = 0;
-        if(firstAction != null)
-        	return firstAction;
+        int firstScore = 0;
+//        firstAction = relevantActions.get(0);
+        String firstName = "x";
+        if (firstAction != null)
+        	firstName = firstAction.getActionSchema().getName();
+        if(firstAction != null)// firstAction is set when Player has found a respons to an opponent move, and the move has no context
+        	firstScore = firstAction.getValuePoints();
         FunctionExecutor defenderExec = functionContext.get(defender);
         DefendThreatenedPieceExecutor defend = (DefendThreatenedPieceExecutor)defenderExec;
         if (defenderExec != null ) {
@@ -210,6 +215,8 @@ public class ActionSelector {
         		defenderAction = selectedAction;
         		threatenedPieces.add(defenderAction);
         		gameState.setThreatened(true);
+        		writer.println("DefenderExecutor piece under attack "+selectedAction.getActionSchema().getName());
+                writer.flush();
         		return selectedAction;
         	}
         }
@@ -220,11 +227,14 @@ public class ActionSelector {
         	int forkscore = 0;
             GroundGameAction forkMove = (GroundGameAction) forkExecutor.execute();
             if (forkMove != null) {
-                selectedAction =  forkMove; // Hvis en gaffel er mulig, GJØR DEN!
-                if (forkMove.getValuePoints()> maxScore) {
-                	chosenAction = selectedAction;
-                }
-                forkscore = selectedAction.getValuePoints();
+            	selectedAction =  forkMove; // Hvis en gaffel er mulig, GJØR DEN!
+            	if (forkMove.getValuePoints()> maxScore) {
+            		chosenAction = selectedAction;
+            	}
+            	forkscore = selectedAction.getValuePoints();
+            	String forkname = selectedAction.getActionSchema().getName();
+            	if(forkname.equals(firstName))
+            		forkscore = 0;
             }
          	writer.println("ForkExecutor "+ "Score "+forkscore);
         }
@@ -240,6 +250,9 @@ public class ActionSelector {
                 	chosenAction = selectedAction;
                 }
                 pinscore = selectedAction.getValuePoints();
+            	String pinname = selectedAction.getActionSchema().getName();
+            	if(pinname.equals(firstName))
+            		pinscore = 0;
             }
         	writer.println("PinExecutor "+ "Score "+pinscore);
         }
@@ -252,11 +265,15 @@ public class ActionSelector {
             if (devMove != null) {
                 selectedAction = devMove; // Hvis en brikke ikke er utviklet, GJØR DEN!
 //    	       	writer.println("DevelopExecutor "+selectedAction.toString()+ "Score "+devMove.getValuePoints());
-         		if (devMove.getValuePoints()> maxScore) {
+            	int devscore = selectedAction.getValuePoints();
+            	String devname = selectedAction.getActionSchema().getName();
+            	if(devname.equals(firstName))
+            		devscore = 0;
+         		if (devscore> maxScore) {
         			maxScore = devMove.getValuePoints();
                     chosenAction = devMove;
         	       	writer.println("DevelopExecutor chosen "+chosenAction.toString()+ "Score "+maxScore);
- 
+
         		}
             }
         }
@@ -284,6 +301,10 @@ public class ActionSelector {
         	GroundGameAction posMove = (GroundGameAction) positionalExecutor.execute();
             if (posMove != null) {
                 selectedAction = posMove; // Velg det posisjonelt beste trekket (sentrum, mobilitet)
+            	int midscore = selectedAction.getValuePoints();
+            	String midname = selectedAction.getActionSchema().getName();
+            	if(midname.equals(firstName))
+            		midscore = 0;
         		if (posMove.getValuePoints()> maxScore) {
         			maxScore = posMove.getValuePoints();
                     chosenAction = posMove;
@@ -297,7 +318,8 @@ public class ActionSelector {
         	chosenAction = selectedAction;
         	writer.println("From relevant actions "+chosenAction.toString());
         }
-        
+        if (firstScore > maxScore)
+        	chosenAction = firstAction;
         // Fallback: Hvis ingen executor ga utslag, returner det første lovlige trekket
         writer.flush();
         return chosenAction;

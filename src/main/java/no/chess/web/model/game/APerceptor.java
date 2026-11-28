@@ -95,6 +95,7 @@ public class APerceptor implements ChessPercept {
 
 	  private HashMap<String,GroundGameAction> relevantMapActions;
 	  private GroundGameAction determinedAction = null; // This action is set when a planning procedure takes place from result(s.a) and GroundGameAction.performAction. (The testEnd procedure)
+	  private List<GroundGameAction>relevantActions;
 	  private List<GroundGameAction> suggestedActions; // This list contains actions suggested as a move in respons to an opponent move (the plan)
 	  private GroundGameAction firstAction; // The first action of a plan
 	  private APlayer myPlayer = null; // The player of the game
@@ -162,6 +163,8 @@ public class APerceptor implements ChessPercept {
 		  }
 		  writer = new PrintWriter(new BufferedWriter(fw));	
 		  suggestedActions = new ArrayList<GroundGameAction>();
+		  relevantMapActions = new HashMap<String,GroundGameAction>();
+		  relevantActions = new ArrayList<GroundGameAction>();
 	  }
 	/*
 	   * In order to use any defined predicate, the predicates must have two terms
@@ -210,8 +213,10 @@ public class APerceptor implements ChessPercept {
 		  percept = new PerceptSchema("MOVE",variables,precondition);
 		  propinitStates = new ArrayList<State>();
 		  propgoalStates = new ArrayList<State>();
-			String catalog = KnowledgeBuilder.getFileCatalog();
-			outputFileName = catalog+outputFileName;
+		  relevantMapActions = new HashMap<String,GroundGameAction>();
+		  relevantActions = new ArrayList<GroundGameAction>();
+		  String catalog = KnowledgeBuilder.getFileCatalog();
+		  outputFileName = catalog+outputFileName;
 		  try {
 			  fw = new FileWriter(outputFileName, true);
 		  } catch (IOException e1) {
@@ -220,96 +225,104 @@ public class APerceptor implements ChessPercept {
 		  }
 		  writer = new PrintWriter(new BufferedWriter(fw));	
 	  }
-	  public void setPredicatenames() {
-		  ACTION = KnowledgeBuilder.getACTION();
-		  ATTACKED = KnowledgeBuilder.getATTACKED();
-		  CANMOVE = KnowledgeBuilder.getCANMOVE();
-		  CAPTURE =  KnowledgeBuilder.getCAPTURE();
-		  CONQUER = KnowledgeBuilder.getCONQUER();
-		  MOVE =  KnowledgeBuilder.getMOVE();
-		  OWNER = KnowledgeBuilder.getOWNER();
-		  PROTECTED =  KnowledgeBuilder.getPROTECTED();
-		  REACHABLE = KnowledgeBuilder.getREACHABLE();
-		  SAFEMOVE = KnowledgeBuilder.getSAFEMOVE();
-		  STRIKE = KnowledgeBuilder.getSTRIKE();
-		  simpleProtected =  KnowledgeBuilder.getSimpleProtected();
-		  THREATEN = KnowledgeBuilder.getTHREATEN();
-		  PIECETYPE = KnowledgeBuilder.getPIECETYPE();
-		  PLAY = 	KnowledgeBuilder.getPLAY();
-		  PAWN = KnowledgeBuilder.getPAWN();
-		  KNIGHT = KnowledgeBuilder.getKNIGHT();
-		  BISHOP = KnowledgeBuilder.getBISHOP();
-		  ROOK = KnowledgeBuilder.getROOK();
-		  KING = KnowledgeBuilder.getKING();
-		  QUEEN = KnowledgeBuilder.getQUEEN();
-		  PIECE = KnowledgeBuilder.getPIECE();
-		  OCCUPIES = KnowledgeBuilder.getOCCUPIES();
-		  PAWNMOVE = KnowledgeBuilder.getPAWNMOVE();
-		  PAWNATTACK = KnowledgeBuilder.getPAWNATTACK();
-		  BOARD = KnowledgeBuilder.getBOARD();
-		  PLAYER = KnowledgeBuilder.getPLAYER();
-		  CASTLE = KnowledgeBuilder.getCASTLE();
-		  OPPONENTTO = KnowledgeBuilder.getOPPONENTTO();
-		  POSSIBLETHREAT = KnowledgeBuilder.getPOSSIBLETHREAT();
-		  POSSIBLEPROTECT = KnowledgeBuilder.getPOSSIBLEPROTECT();
-		  POSSIBLEREACH = KnowledgeBuilder.getPOSSIBLEREACH();
-	  }
+	
+	public void setPredicatenames() {
+		ACTION = KnowledgeBuilder.getACTION();
+		ATTACKED = KnowledgeBuilder.getATTACKED();
+		CANMOVE = KnowledgeBuilder.getCANMOVE();
+		CAPTURE =  KnowledgeBuilder.getCAPTURE();
+		CONQUER = KnowledgeBuilder.getCONQUER();
+		MOVE =  KnowledgeBuilder.getMOVE();
+		OWNER = KnowledgeBuilder.getOWNER();
+		PROTECTED =  KnowledgeBuilder.getPROTECTED();
+		REACHABLE = KnowledgeBuilder.getREACHABLE();
+		SAFEMOVE = KnowledgeBuilder.getSAFEMOVE();
+		STRIKE = KnowledgeBuilder.getSTRIKE();
+		simpleProtected =  KnowledgeBuilder.getSimpleProtected();
+		THREATEN = KnowledgeBuilder.getTHREATEN();
+		PIECETYPE = KnowledgeBuilder.getPIECETYPE();
+		PLAY = 	KnowledgeBuilder.getPLAY();
+		PAWN = KnowledgeBuilder.getPAWN();
+		KNIGHT = KnowledgeBuilder.getKNIGHT();
+		BISHOP = KnowledgeBuilder.getBISHOP();
+		ROOK = KnowledgeBuilder.getROOK();
+		KING = KnowledgeBuilder.getKING();
+		QUEEN = KnowledgeBuilder.getQUEEN();
+		PIECE = KnowledgeBuilder.getPIECE();
+		OCCUPIES = KnowledgeBuilder.getOCCUPIES();
+		PAWNMOVE = KnowledgeBuilder.getPAWNMOVE();
+		PAWNATTACK = KnowledgeBuilder.getPAWNATTACK();
+		BOARD = KnowledgeBuilder.getBOARD();
+		PLAYER = KnowledgeBuilder.getPLAYER();
+		CASTLE = KnowledgeBuilder.getCASTLE();
+		OPPONENTTO = KnowledgeBuilder.getOPPONENTTO();
+		POSSIBLETHREAT = KnowledgeBuilder.getPOSSIBLETHREAT();
+		POSSIBLEPROTECT = KnowledgeBuilder.getPOSSIBLEPROTECT();
+		POSSIBLEREACH = KnowledgeBuilder.getPOSSIBLEREACH();
+	}
 
-	  
-	  public GroundGameAction getFirstAction() {
+
+	public GroundGameAction getFirstAction() {
 		return firstAction;
 	}
-	  public void setFirstAction(GroundGameAction firstAction) {
-		  this.firstAction = firstAction;
-	  }
-	  public List<GroundGameAction> getSuggestedActions() {
+	public void setFirstAction(GroundGameAction firstAction) {
+		this.firstAction = firstAction;
+	}
+	public List<GroundGameAction> getSuggestedActions() {
 		return suggestedActions;
 	}
-	  public void setSuggestedActions(List<GroundGameAction> suggestedActions) {
-		  this.suggestedActions = suggestedActions;
-	  }
-	  public GroundGameAction getDeterminedAction() {
+	public void setSuggestedActions(List<GroundGameAction> suggestedActions) {
+		this.suggestedActions = suggestedActions;
+	}
+	public GroundGameAction getDeterminedAction() {
 		return determinedAction;
 	}
-	  public void setDeterminedAction(GroundGameAction determinedAction) {
-		  this.determinedAction = determinedAction;
-	  }
-	  public HashMap<String, GroundGameAction> getRelevantMapActions() {
+	public void setDeterminedAction(GroundGameAction determinedAction) {
+		this.determinedAction = determinedAction;
+	}
+	public HashMap<String, GroundGameAction> getRelevantMapActions() {
 		return relevantMapActions;
 	}
-	  public void setRelevantMapActions(HashMap<String, GroundGameAction> relevantMapActions) {
-		  this.relevantMapActions = relevantMapActions;
-	  }
-	  public Map<String, AgamePiece> getThreatenedPieces() {
-		  return threatenedPieces;
-	  }
-	  public void setThreatenedPieces(Map<String, AgamePiece> threatenedPieces) {
-		  this.threatenedPieces = threatenedPieces;
-	  }
-	  public Map<String, Position> getThreadenedPositions() {
-		  return threadenedPositions;
-	  }
-	  public void setThreadenedPositions(Map<String, Position> threadenedPositions) {
-		  this.threadenedPositions = threadenedPositions;
-	  }
-	  public Map<String, ArrayList<AgamePiece>> getProtectors() {
-		  return protectors;
-	  }
-	  public void setProtectors(Map<String, ArrayList<AgamePiece>> protectors) {
-		  this.protectors = protectors;
-	  }
-	  public Map<String, ArrayList<AgamePiece>> getAttackers() {
-		  return attackers;
-	  }
-	  public void setAttackers(Map<String, ArrayList<AgamePiece>> attackers) {
-		  this.attackers = attackers;
-	  }
-	  public List<ActionSchema> getOtherActions() {
-		  return otherActions;
-	  }
-	  public void setOtherActions(List<ActionSchema> otherActions) {
-		  this.otherActions = otherActions;
-	  }
+	public void setRelevantMapActions(HashMap<String, GroundGameAction> relevantMapActions) {
+		this.relevantMapActions = relevantMapActions;
+	}
+	
+	public List<GroundGameAction> getRelevantActions() {
+		return relevantActions;
+	}
+	public void setRelevantActions(List<GroundGameAction> relevantActions) {
+		this.relevantActions = relevantActions;
+	}
+	public Map<String, AgamePiece> getThreatenedPieces() {
+		return threatenedPieces;
+	}
+	public void setThreatenedPieces(Map<String, AgamePiece> threatenedPieces) {
+		this.threatenedPieces = threatenedPieces;
+	}
+	public Map<String, Position> getThreadenedPositions() {
+		return threadenedPositions;
+	}
+	public void setThreadenedPositions(Map<String, Position> threadenedPositions) {
+		this.threadenedPositions = threadenedPositions;
+	}
+	public Map<String, ArrayList<AgamePiece>> getProtectors() {
+		return protectors;
+	}
+	public void setProtectors(Map<String, ArrayList<AgamePiece>> protectors) {
+		this.protectors = protectors;
+	}
+	public Map<String, ArrayList<AgamePiece>> getAttackers() {
+		return attackers;
+	}
+	public void setAttackers(Map<String, ArrayList<AgamePiece>> attackers) {
+		this.attackers = attackers;
+	}
+	public List<ActionSchema> getOtherActions() {
+		return otherActions;
+	}
+	public void setOtherActions(List<ActionSchema> otherActions) {
+		this.otherActions = otherActions;
+	}
 	  public Set<ActionSchema> getOtherSchemas() {
 		  return otherSchemas;
 	  }

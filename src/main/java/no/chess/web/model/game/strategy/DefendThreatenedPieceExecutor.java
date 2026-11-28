@@ -147,15 +147,22 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
         pos = KnowledgeBuilder.extractString(mostValuableThreatenedPiece,'_', -1); // 
         String thratenedPiece = KnowledgeBuilder.extractString(mostValuableThreatenedPiece,'_', 0); //
         GroundGameAction bestAttack = counterAttack(attackerPiece,attackerPos);
-        defenderAction = bestAttack;
-        if (bestAttack != null)
-        	return bestAttack;
+        int bestAttackValue = 0;
+        if (bestAttack != null) {
+        	bestAttackValue = bestAttack.getValuePoints();
+        }
         // 2. PARER TRUSSELEN (Flytt, slå eller dekk)
         GroundGameAction bestDefense = findBestDefenseAction(thratenedPiece,pos);
-        defenderAction = bestDefense;
-        if (bestDefense != null)
-            threats = true;
-        return bestDefense;
+        int bestDefendValue = 0;
+        if (bestDefense != null) {
+        	bestDefendValue = bestDefense.getValuePoints();
+        }
+        defenderAction = bestAttack;
+        if (bestDefendValue > bestAttackValue) {
+        	defenderAction = bestDefense;
+        }
+        threats = true;
+        return defenderAction;
 	}
 	/**
 	 * pieceMove
@@ -372,9 +379,9 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
        			if (bestAction != null) { // Need a method to determine if the new position is a "good and stratetic" position
        				break;
        			}
-       			if ((!attackedByBlack && !attackedByPawn)  || (properprotect && !attackedByPawn) && bestAction == null) {
+       			if ((!attackedByBlack)  || (properprotect && !attackedByPawn) && bestAction == null) { // && !attackedByPawn removed
        				bestAction = localAction; // Reddet brikken!
-       				score = 150;
+       				score = 250;
        				bestAction.setValuePoints(score);
        			}
 
@@ -399,9 +406,12 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
     				pos = opponentPiece.getHeldPosition();
     			String square = pos.getPositionName();
         		if (attackerPiece.equals(oppieceName) && targetSquare.equals(square) && !attackedByPawn) { // Dette må revideres !!!!
-        			bestAction = localAction;
-        			score = 160;
-        			bestAction.setValuePoints(score);
+        			score = 240;
+        			if (bestAction.getValuePoints()< score) {
+        				bestAction = localAction;
+        				bestAction.setValuePoints(score);
+        			}
+
         			break;
         		}
         	}
