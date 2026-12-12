@@ -271,7 +271,7 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
      * En brikke er truet dersom:
      * a) Den er under angrep og ubeskyttet (HANGING), ELLER
      * b) Den er angrepet av en brikke av LAVERE verdi (f.eks. Dronning angrepet av Bonde/Springer).
-     * OBS: Hva gjør vi dersom flere brkker er truet?
+     * OBS: Hva gjør vi dersom flere brikker er truet?
      */
     private String findMostValuableThreatenedPiece() {
         String highestThreatPiece = null;
