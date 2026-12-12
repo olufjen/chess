@@ -1,7 +1,9 @@
 package no.chess.web.model.game.strategy;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import aima.core.logic.fol.parsing.ast.Term;
 import aima.core.logic.planning.ActionSchema;
@@ -269,6 +271,7 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
      * En brikke er truet dersom:
      * a) Den er under angrep og ubeskyttet (HANGING), ELLER
      * b) Den er angrepet av en brikke av LAVERE verdi (f.eks. Dronning angrepet av Bonde/Springer).
+     * OBS: Hva gjør vi dersom flere brkker er truet?
      */
     private String findMostValuableThreatenedPiece() {
         String highestThreatPiece = null;
@@ -340,32 +343,48 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
 		List<AgamePiece> opponentpieces = opponent.getMygamePieces();
 		String threatens = KnowledgeBuilder.getTHREATEN();
 		String pred = KnowledgeBuilder.getPROTECTED();
-		String attackerPiece = "";
-		boolean attackedByPawn = false;
+		Map<String,String> attackerPieces = new HashMap<String,String>();
 		GroundGameAction bestAction = null;
+    	int noofAttacks = 0;
+    	int noofPawns = 0;
         // Strategi A: Flytt den truede brikken til et trygt felt (Run)
         for (GameAction action : availableActions) {
         	int score = 0;
+        	noofAttacks = 0;
+        	noofPawns = 0;
+    		boolean attackedByPawn = false;
+    		boolean attackedByBlack = false; 
         	GroundGameAction localAction = (GroundGameAction) action;
         	ActionSchema schema = localAction.getActionSchema();
         	String schemaName = schema.getName();
         	String pos = "";
             pos = KnowledgeBuilder.extractString(schemaName,'_', -1); // The new position....
-            String threatenPiece = KnowledgeBuilder.extractString(schemaName,'_', 0); // For the threatened piece
  			AgamePiece thePiece = (AgamePiece)action.getGamePiece();
    			String pieceId =  thePiece.getMyPiece().getOntlogyName();
-   			
-   			boolean attackedByBlack = false;
-            if (pieceId.equals(threatenedPiece)) {
+            if (pieceId.equals(threatenedPiece)) { // The piece may be threatened by several opponent pieces !!
+            			// The threatened piece has many actions available !!
        			for (AgamePiece opponentPiece:opponentpieces) { //OBS: Må løpe gjennom alle opponent's pieces for å fastslå om feltet er truet.
+       	    		attackedByPawn = false;
+       	    		attackedByBlack = false; 
     				String oppieceName = opponentPiece.getMyPiece().getOntlogyName();
-    				attackerPiece = oppieceName;
-    				attackedByBlack = kb.existsFact(threatens,oppieceName,pos);
+    				attackedByBlack = kb.existsFact(threatens,oppieceName,pos); // Opponent pieces may protect this position !!!
+    				if (!attackedByBlack) { // Test to see if this position is protected by an opponent piece
+    					attackedByBlack = kb.existsFact(pred,oppieceName,pos); // This is because the opponent piece protects one of its own
+    				}
     				if (attackedByBlack)
     					attackedByPawn = oppieceName.contains("Pawn");
-    				if (attackedByBlack)
-    					break;		// If this new position is threatened by this opponent piece then break
-      			}    				
+    				if (attackedByPawn)
+    					noofPawns++;
+    				if (attackedByBlack) {
+    					noofAttacks++;		// If this new position is threatened by this opponent piece then count the number of attacks
+        				attackerPieces.put(pos+pieceId,oppieceName);
+    				}
+      			} //END Må løpe gjennom alle opponent's pieces for å fastslå om feltet er truet.
+       			// NY løsning her !!
+       			if(noofAttacks > 0)
+       				attackedByBlack = true;
+       			if(noofPawns > 0)
+       				attackedByPawn = true;
        			boolean properprotect = false;
        			for (AgamePiece protectpiece:pieces) {
        				String otherPieceName = protectpiece.getMyPiece().getOntlogyName();
@@ -376,7 +395,7 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
        					}
        				}
        			}
-       			if (bestAction != null) { // Need a method to determine if the new position is a "good and stratetic" position
+       			if (bestAction != null) { // Need a method to determine if the new position is a "good and stratetic" position. Do we need this??
        				break;
        			}
        			if ((!attackedByBlack)  || (properprotect && !attackedByPawn) && bestAction == null) { // && !attackedByPawn removed
@@ -397,21 +416,31 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
         	String actionName = schema.getName();
         	String pieceId =  thePiece.getMyPiece().getOntlogyName();
         	String targetSquare = KnowledgeBuilder.extractString(actionName,'_', -1); // "f3"  
-        	
+        	if (!pieceId.equals(threatenedPiece))
+        		continue; // Only consider actions for threatened piece !!
             // Hvis et trekk slår en brikke som angriper vårt felt
+    		boolean protectOpp = false;
+       		String attacker = attackerPieces.get(targetSquare+pieceId); // We have an attacker for target square
         	for (AgamePiece opponentPiece:opponentpieces) {
         		String oppieceName = opponentPiece.getMyPiece().getOntlogyName();
     			Position pos = opponentPiece.getMyPosition();
     			if (pos == null)
     				pos = opponentPiece.getHeldPosition();
     			String square = pos.getPositionName();
-        		if (attackerPiece.equals(oppieceName) && targetSquare.equals(square) && !attackedByPawn) { // Dette må revideres !!!!
+        		if (attacker != null && !protectOpp)
+        			protectOpp = kb.existsFact(pred, oppieceName,targetSquare);
+        		if (targetSquare.equals(square)) { // attacker != null &&  removed Dette må revideres !!!!
         			score = 240;
+        			int val = opponentPiece.getMyValue().intValue();
+        			int myVal = thePiece.getMyValue().intValue();
+        			if (val > myVal)
+        				score = score + 20;
+        			if (!protectOpp)
+        				score = score + 40;
         			if (bestAction.getValuePoints()< score) {
         				bestAction = localAction;
         				bestAction.setValuePoints(score);
         			}
-
         			break;
         		}
         	}

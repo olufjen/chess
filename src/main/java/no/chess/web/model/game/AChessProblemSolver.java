@@ -640,49 +640,52 @@ public class AChessProblemSolver {
 				  //				  List<String> fromreachStrategy = opponentAgent.getPerformanceMeasure().getFromreachablePieces().get(posName);
 				  //				  List<String> reachStrategy = opponentAgent.getPerformanceMeasure().getReachablePieces().get(posName);
 				  writer.println("Trying to find a protector for "+posName);
-				  for (String pieceKey:positionKeys) {// The key for positions that are reachable. The key is of the form: piecename_frompostopos
-					  int l = pieceKey.length();
-					  int index = l-2;
-					  String toPosname = pieceKey.substring(index);
-					  String fromposName = pieceKey.substring(l-4, l-2); // The position from which to reach a position
-					  Position toPos = positions.get(fromposName); // The map of all positions
-					  String pieceName = pieceKey.substring(0,l-5);
-					  if (toPosname.equals(posName)) { // We have found a possible protector for posName at toPosname
-						  AgamePiece protector =  (AgamePiece) myPieces.stream().filter(c -> c.getMyPiece().getOntlogyName().equals(pieceName)).findAny().orElse(null);
-						  if (protector != null && protector.isActive()) {
-							  chosenPiece = protector;
-							  chosenPosition = toPos;
-							  writer.println("A protector "+pieceName+ " at "+fromposName+ " protects "+toPosname);
-							  ChessActionImpl naction =  (ChessActionImpl) actions.stream().filter(c -> c.getActionName().contains(pieceName)).findAny().orElse(null);
-							  if (naction != null && naction.getPossibleMove() != null) {
-								  naction.getPossibleMove().setToPosition(toPos); 
-								  naction.setPreferredPosition(toPos);
-								  return;
-							  }
-						  }else { // Must find a safe position for this piece or a protector
-							  writer.println("No protector for  "+thisPiece+ " at "+thisPos);
-							  List<Position> availablePositions = piece.getNewlistPositions();
-							  for (Position pos:availablePositions){
-								  String newPos = pos.getPositionName();
-								  if(!piece.checkRemoved(pos) ) {
-									  boolean threat = folKb.checkThreats("x", newPos, fact,opponent);
-									  if (!threat) {
-										  chosenPiece = piece;
-										  chosenPosition = pos;
-										  String xName = name;
-										  ChessActionImpl naction =  (ChessActionImpl) actions.stream().filter(c -> c.getActionName().contains(xName)).findAny().orElse(null);
-										  if (naction != null && naction.getPossibleMove() != null) {
-											  naction.getPossibleMove().setToPosition(pos); // OBS !! wrong position !!!
-											  naction.setPreferredPosition(pos);
-											  writer.println("Moves  "+thisPiece+ " to "+newPos);
-											  return;
+				  if (positionKeys != null && !positionKeys.isEmpty()) {
+					  for (String pieceKey:positionKeys) {// The key for positions that are reachable. The key is of the form: piecename_frompostopos
+						  int l = pieceKey.length();
+						  int index = l-2;
+						  String toPosname = pieceKey.substring(index);
+						  String fromposName = pieceKey.substring(l-4, l-2); // The position from which to reach a position
+						  Position toPos = positions.get(fromposName); // The map of all positions
+						  String pieceName = pieceKey.substring(0,l-5);
+						  if (toPosname.equals(posName)) { // We have found a possible protector for posName at toPosname
+							  AgamePiece protector =  (AgamePiece) myPieces.stream().filter(c -> c.getMyPiece().getOntlogyName().equals(pieceName)).findAny().orElse(null);
+							  if (protector != null && protector.isActive()) {
+								  chosenPiece = protector;
+								  chosenPosition = toPos;
+								  writer.println("A protector "+pieceName+ " at "+fromposName+ " protects "+toPosname);
+								  ChessActionImpl naction =  (ChessActionImpl) actions.stream().filter(c -> c.getActionName().contains(pieceName)).findAny().orElse(null);
+								  if (naction != null && naction.getPossibleMove() != null) {
+									  naction.getPossibleMove().setToPosition(toPos); 
+									  naction.setPreferredPosition(toPos);
+									  return;
+								  }
+							  }else { // Must find a safe position for this piece or a protector
+								  writer.println("No protector for  "+thisPiece+ " at "+thisPos);
+								  List<Position> availablePositions = piece.getNewlistPositions();
+								  for (Position pos:availablePositions){
+									  String newPos = pos.getPositionName();
+									  if(!piece.checkRemoved(pos) ) {
+										  boolean threat = folKb.checkThreats("x", newPos, fact,opponent);
+										  if (!threat) {
+											  chosenPiece = piece;
+											  chosenPosition = pos;
+											  String xName = name;
+											  ChessActionImpl naction =  (ChessActionImpl) actions.stream().filter(c -> c.getActionName().contains(xName)).findAny().orElse(null);
+											  if (naction != null && naction.getPossibleMove() != null) {
+												  naction.getPossibleMove().setToPosition(pos); // OBS !! wrong position !!!
+												  naction.setPreferredPosition(pos);
+												  writer.println("Moves  "+thisPiece+ " to "+newPos);
+												  return;
+											  }
 										  }
 									  }
 								  }
 							  }
 						  }
-					  }
+					  } 
 				  }
+
 
 			  }
 			  if (piecevalue>opponentValue && posName != null) {
