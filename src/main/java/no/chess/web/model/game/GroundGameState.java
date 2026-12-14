@@ -127,9 +127,9 @@ public class GroundGameState extends GameState {
 	 * @param actionSchemas - the list of available action schemas for player  
 	 * @param actionSchema - The chosen actionschema from opponent
 	 */
-	public GroundGameState(APlayer player,APlayer opponent, int moveNr, ChessFolKnowledgeBase kb,ChessPercept thePerceptor, List<ActionSchema> actionSchemas,List<ActionSchema> opponentactionSchemas,List<Position> positions,ActionSchema actionSchema) {
+	public GroundGameState(APlayer player,APlayer opponent, int moveNr, ChessFolKnowledgeBase kb,APerceptor thePerceptor, List<ActionSchema> actionSchemas,List<ActionSchema> opponentactionSchemas,List<Position> positions,ActionSchema actionSchema) {
 		super(thePerceptor, actionSchemas);
-		this.thePerceptor = (APerceptor) thePerceptor;
+		this.thePerceptor = thePerceptor;
 		String catalog = KnowledgeBuilder.getFileCatalog();
 	    this.opponentAction = actionSchema; // A legal move available to the opponent - This state is the result of this opponent action
 	    this.parentopponentAction = actionSchema;
@@ -172,6 +172,8 @@ public class GroundGameState extends GameState {
 		}
 		actionSelector = new ActionSelector(functionRegistrar,relevantActions,this);
 		actionSelector.setTestKB(knowledgeBase);
+		actionSelector.setMythreatenedPieces(thePerceptor.getThreatenedPieces());
+		actionSelector.setThreadenedPositions(thePerceptor.getThreadenedPositions());
 //		actionSelector.setFirstAction(this.thePerceptor.getFirstAction());
 
 //		evaluateScore(); // Produces a possible action for this state
@@ -246,6 +248,8 @@ public class GroundGameState extends GameState {
 	    actions.addAll(relevantActions);
 		actionSelector = new ActionSelector(functionRegistrar,relevantActions,this);// Create the action selector
 		actionSelector.setTestKB(knowledgeBase);
+		actionSelector.setMythreatenedPieces(thePerceptor.getThreatenedPieces());
+		actionSelector.setThreadenedPositions(thePerceptor.getThreadenedPositions());
 //	    stateStatisics();	
 //	    actions.addAll(relevantActions);
 		evaluateScore();

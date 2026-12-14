@@ -790,7 +790,7 @@ public class AChessAgent extends KBAgent {
 
 		if (naction != null) {
 			localAction = naction;
-			writer.println(naction.getActionName());
+			writer.println(naction.getActionName()+ " with value "+ naction.getValuePoints());
 		}
 		writer.flush();
 		return localAction;

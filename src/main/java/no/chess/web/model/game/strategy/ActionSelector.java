@@ -6,9 +6,12 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import aima.core.logic.planning.ActionSchema;
+import no.chess.web.model.Position;
 import no.chess.web.model.game.APlayer;
+import no.chess.web.model.game.AgamePiece;
 import no.chess.web.model.game.ChessFolKnowledgeBase;
 import no.chess.web.model.game.GroundGameAction;
 import no.chess.web.model.game.GroundGameState;
@@ -33,11 +36,11 @@ import no.games.chess.search.nondeterministic.GameAction;
  * @author olufj
  */
 public class ActionSelector {
-    private final FunctionContect functionContext;
-    private List<GroundGameAction> relevantActions;
-    private List<GameAction> actions;
-    private ChessFolKnowledgeBase testKB; // The cloned knowledge base after a move
-    private GroundGameState gameState;
+	private final FunctionContect functionContext;
+	private List<GroundGameAction> relevantActions;
+	private List<GameAction> actions;
+	private ChessFolKnowledgeBase testKB; // The cloned knowledge base after a move
+	private GroundGameState gameState;
 	private GroundGameAction determinedAction = null; // This action is set when a planning procedure takes place from result(s.a) and GroundGameAction.performAction. (The testEnd procedure)
 	private GroundGameAction chosenAction = null;	// This action is current selected action for this run of the action selector
 	private GroundGameAction firstAction = null; // This Action is set when the planning procedure is to take place: firstAction is set when Player has found a respons to an opponent move, and the move has no context
@@ -46,8 +49,9 @@ public class ActionSelector {
 	private FileWriter fw =  null;
 	private GroundGameAction defenderAction = null;// Satt dersom en brikke må flyttes fordi den er under angrep 
 	private List<GroundGameAction> threatenedPieces;
-	
-    public ActionSelector(FunctionContect functionContext, List<GroundGameAction> relevantActions,GroundGameState gameState) {
+	private Map<String,AgamePiece>mythreatenedPieces = null; // Contains pieces that are threatened by the opponent
+	private Map<String,Position>threadenedPositions = null; // Contains the positions of these pieces.
+	public ActionSelector(FunctionContect functionContext, List<GroundGameAction> relevantActions,GroundGameState gameState) {
 		super();
 		this.functionContext = functionContext;
 		this.relevantActions = relevantActions;
@@ -68,6 +72,22 @@ public class ActionSelector {
 		}
 	    writer = new PrintWriter(new BufferedWriter(fw));
 		writer.println("\nThe Action selector for "+gameState.getGamestateId()+ " state and action");
+	}
+
+	public Map<String, AgamePiece> getMythreatenedPieces() {
+		return mythreatenedPieces;
+	}
+
+	public void setMythreatenedPieces(Map<String, AgamePiece> mythreatenedPieces) {
+		this.mythreatenedPieces = mythreatenedPieces;
+	}
+
+	public Map<String, Position> getThreadenedPositions() {
+		return threadenedPositions;
+	}
+
+	public void setThreadenedPositions(Map<String, Position> threadenedPositions) {
+		this.threadenedPositions = threadenedPositions;
 	}
 
 	public GroundGameAction getFirstAction() {
@@ -194,6 +214,7 @@ public class ActionSelector {
         FunctionExecutor defenderExec = functionContext.get(defender);
         DefendThreatenedPieceExecutor defend = (DefendThreatenedPieceExecutor)defenderExec;
         if (defenderExec != null ) {
+        	writer.println("DefenderExecutor searching for threats");
         	GroundGameAction defenderMove = (GroundGameAction) defenderExec.execute(); 
         	if (defenderMove != null ) {
         		selectedAction = defenderMove;

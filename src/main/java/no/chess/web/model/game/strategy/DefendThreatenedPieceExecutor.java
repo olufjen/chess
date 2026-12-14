@@ -296,6 +296,7 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
 				String oppieceName = opponentPiece.getMyPiece().getOntlogyName();
 				String opPosition = opponentPiece.getmyPosition().getPositionName();
 				attackedByBlack = kb.existsFact(threatens,oppieceName,square);
+				int oppValue = opponentPiece.getValue();
 				if (attackedByBlack)
 					attackedByPawn = oppieceName.contains("Pawn");
 				boolean properprotect = false;
@@ -317,7 +318,8 @@ public class DefendThreatenedPieceExecutor implements FunctionExecutor {
 				// Reell trussel dersom:
 				// 1. Angrepet og helt ubeskyttet, ELLER
 				// 2. Angrepet av bonde og er en offiser (selv om den er dekket!)
-				if ((attackedByBlack && !properprotect && pieceVal > 1) || (attackedByPawn && pieceVal > 1)) {
+				// 3. Angrepet av en offiser med lavere verdi
+				if ((attackedByBlack && !properprotect && pieceVal > 1) || (attackedByPawn && pieceVal > 1) || pieceVal > oppValue) {
 					pawnAttack = attackedByPawn;
 					opponentAttack = attackedByBlack;
 					attackerPiece = oppieceName;
